@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كايي ليبيا - نظام الحضور</title>
+    <style>
+        :root { --primary: #e63946; --secondary: #1d3557; --success: #2a9d8f; --bg: #f8f9fa; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); margin: 0; display: flex; align-items: center; justify-content: center; height: 100vh; }
+        .container { background: white; width: 90%; max-width: 400px; padding: 40px 20px; border-radius: 25px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); text-align: center; position: relative; border-bottom: 8px solid var(--primary); }
+        
+        /* أيقونة الترحيب المنتصف */
+        .welcome-circle { width: 120px; height: 120px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-weight: bold; font-size: 18px; box-shadow: 0 8px 15px rgba(230, 57, 70, 0.3); border: 5px solid white; }
+        
+        h2 { color: var(--secondary); margin: 10px 0; font-size: 22px; }
+        p { color: #666; font-size: 14px; margin-bottom: 30px; }
+
+        input, button, select { width: 100%; padding: 14px; margin: 10px 0; border-radius: 12px; border: 1px solid #ddd; font-size: 16px; transition: 0.3s; box-sizing: border-box; }
+        
+        .btn-in { background-color: var(--success); color: white; border: none; font-weight: bold; cursor: pointer; }
+        .btn-out { background-color: var(--secondary); color: white; border: none; font-weight: bold; cursor: pointer; }
+        .btn-in:active, .btn-out:active { transform: scale(0.98); }
+
+        #loader { display: none; margin: 15px 0; color: var(--primary); font-weight: bold; font-size: 14px; }
+        .hidden { display: none; }
+        
+        .user-info { background: #f1f1f1; padding: 10px; border-radius: 10px; margin-bottom: 20px; font-size: 15px; color: var(--secondary); }
+        .edit-link { color: var(--primary); font-size: 12px; cursor: pointer; text-decoration: underline; display: block; margin-top: 15px; }
+        .prev-data { font-size: 11px; color: #888; text-align: right; margin-top: -5px; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- أيقونة الرسالة الترحيبية -->
+    <div class="welcome-circle" id="circleMsg">مرحباً</div>
+    
+    <h2>كايي ليبيا</h2>
+    <p>نظام تسجيل الحضور الذكي</p>
+
+    <!-- واجهة الإعداد / التعديل -->
+    <div id="setupArea" class="hidden">
+        <h4 id="setupTitle">إعداد الحساب</h4>
+        <div id="previousDataHint" class="prev-data hidden"></div>
+        <input type="text" id="realName" placeholder="الاسم الثلاثي الجديد">
+        <input type="tel" id="phoneNumber" placeholder="رقم الهاتف الجديد">
+        <button onclick="saveProfile()" style="background:var(--primary); color:white; border:none;">حفظ البيانات</button>
+        <button onclick="checkUser()" style="background:#eee; color:#333; border:none;">إلغاء</button>
+    </div>
+
+    <!-- الواجهة الرئيسية -->
+    <div id="mainArea" class="hidden">
+        <div class="user-info">
+            <b id="displayUser"></b><br>
+            <span id="displayPhone" style="font-size: 12px; opacity: 0.8;"></span>
+        </div>
+        
+        <button class="btn-in" onclick="register('حضور')">تسجيل دخول</button>
+        <button class="btn-out" onclick="register('انصراف')">تسجيل خروج</button>
+        
+        <div id="loader">جاري المعالجة...</div>
+        <span class="edit-link" onclick="showSetup(true)">تغيير الاسم أو الرقم</span>
+    </div>
+</div>
+
+<script>
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwIRUdmL-mfYseNcefjTiIuGxSUZAh5BprdnxkIKWf7HMeuS5rOXvla-xiUom0RsAah/exec";
+    const COMPANY_LAT = 32.8576984; 
+    const COMPANY_LNG = 13.2467501; 
+
+    window.onload = function() { checkUser(); };
+
+    function checkUser() {
+        const name = localStorage.getItem("kaiyi_name");
+        if (name) {
+            document.getElementById("setupArea").classList.add("hidden");
+            document.getElementById("mainArea").classList.remove("hidden");
+            document.getElementById("displayUser").innerText = name;
+            document.getElementById("displayPhone").innerText = localStorage.getItem("kaiyi_phone");
+            document.getElementById("circleMsg").innerText = "مرحباً";
+        } else {
+            showSetup(false);
+        }
+    }
+
+    function showSetup(isEdit) {
+        document.getElementById("mainArea").classList.add("hidden");
+        document.getElementById("setupArea").classList.remove("hidden");
+        if(isEdit) {
+            document.getElementById("setupTitle").innerText = "تعديل البيانات";
+            const oldName = localStorage.getItem("kaiyi_name");
+            const oldPhone = localStorage.getItem("kaiyi_phone");
+            document.getElementById("previousDataHint").classList.remove("hidden");
+            document.getElementById("previousDataHint").innerText = "بياناتك الحالية: " + oldName + " (" + oldPhone + ")";
+        }
+    }
+
+    function saveProfile() {
+        const n = document.getElementById("realName").value;
+        const p = document.getElementById("phoneNumber").value;
+        if (!n || !p) return alert("يرجى إدخال الاسم والرقم!");
+        localStorage.setItem("kaiyi_name", n);
+        localStorage.setItem("kaiyi_phone", p);
+        location.reload();
+    }
+
+    async function register(type) {
+        // تغيير نص الدائرة بناءً على الحركة
+        document.getElementById("circleMsg").innerText = (type === 'حضور') ? "السلام عليكم" : "في أمان الله";
+        document.getElementById("loader").style.display = "block";
+        
+        let userIp = "Unknown";
+        try { const res = await fetch('https://api.ipify.org?format=json'); const data = await res.json(); userIp = data.ip; } catch (e) {}
+
+        navigator.geolocation.getCurrentPosition((pos) => {
+            const R = 6371e3;
+            const p1 = pos.coords.latitude * Math.PI/180;
+            const p2 = COMPANY_LAT * Math.PI/180;
+            const dp = (COMPANY_LAT - pos.coords.latitude) * Math.PI/180;
+            const dl = (COMPANY_LNG - pos.coords.longitude) * Math.PI/180;
+            const a = Math.sin(dp/2) * Math.sin(dp/2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl/2) * Math.sin(dl/2);
+            const dist = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            
+            let statusLabel = (dist <= 150) ? "داخل الشركة" : "بعيد بمسافة " + (dist/1000).toFixed(2) + " كم";
+
+            const name = localStorage.getItem("kaiyi_name");
+            const phone = localStorage.getItem("kaiyi_phone");
+            const deviceInfo = navigator.userAgent;
+
+            const finalUrl = `${GOOGLE_SCRIPT_URL}?name=${encodeURIComponent(name)}&action=${encodeURIComponent(type)}&phone=${phone}&ip=${userIp}&device=${encodeURIComponent(deviceInfo)}&status=${encodeURIComponent(statusLabel)}`;
+
+            fetch(finalUrl, { method: 'POST', mode: 'no-cors' }).then(() => {
+                document.getElementById("loader").style.display = "none";
+                alert("تم تسجيل العملية بنجاح!");
+            });
+
+        }, (err) => {
+            alert("يرجى تفعيل GPS!");
+            document.getElementById("loader").style.display = "none";
+        });
+    }
+</script>
+
+</body>
+</html>
